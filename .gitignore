@@ -4,3 +4,5 @@ __pycache__/
 *.wav
 *_cover.jpg
 !assets/demo.mp4
+!assets/ring_escape_demo.mp4
+!assets/ring_escape_demo_cover.jpg

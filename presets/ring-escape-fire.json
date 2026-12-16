@@ -1,0 +1,9 @@
+{
+  "design": "classic_glow",
+  "theme": "fire",
+  "duration": 35.0,
+  "fps": 60,
+  "rings": {
+    "count": 1500
+  }
+}

@@ -2,54 +2,76 @@
 
 [中文](#中文) · [English](#english)
 
+本仓库是一个纯代码本地渲染的 **Claude / Antigravity Skill**，现已收录 **两种** IG / TikTok 千万级播放物理解压玩法，不用实拍、不用 AI 视频模型，全靠本机 `numpy + scipy + opencv-python + ffmpeg` 算出来。
+
+### 玩法一：齿轮变球（Gear Multiply）
+
 https://github.com/user-attachments/assets/08556da7-03e0-4452-b9a4-7d23c0d080c3
 
-用这个 Skill 从零算出来的一条：45 秒，物理、画面、碰撞声全是代码算的，没用任何图片、视频、音频素材。视频文件：[`assets/demo.mp4`](assets/demo.mp4)
+45 秒纯代码实测样片（[`assets/demo.mp4`](assets/demo.mp4)）：无重力圆圈里齿轮挂双弯臂一顺一逆旋转，球碰齿轮不断变多换色，装满撑破铺满全屏再飞散，碰撞声从稀到密。
+
+### 玩法二：破环逃逸（Ring Escape）
+
+[![Ring Escape 封面预览](assets/ring_escape_demo_cover.jpg)](assets/ring_escape_demo.mp4)
+
+35 秒 1080×1920 @ 60fps 实测样片（[`assets/ring_escape_demo.mp4`](assets/ring_escape_demo.mp4)）：纯黑圆心实时倒数 2000 层旋转细环，发光彩球冲破缺口连环碎环并炸出日食强光晕与星尘粒子；**支持拖入任意歌曲或使用内置深夜合成配乐，小球被困时音乐发闷，每次踩点破圈瞬间声音猛地放开变通透清晰。**
 
 ---
 
 ## 中文
 
-没有重力，小球在圆圈里飘。圆心一个齿轮挂着两条弯臂，一顺一逆地转；小球碰到齿轮就变成好几个新颜色的球，新颜色一团团从中间长出来，把旧颜色挤到边上。装满后圆圈撑破，球铺满全屏再四散飞走。碰撞声跟着球数从稀到密。
-
-这类视频在 IG、TikTok 上单条几百万到几千万播放。这个仓库是一个 **Claude Skill**：装进 Claude Code 后说「做一条解压小球视频」，它从零算出一条同款。
-
-- **纯代码**：物理、画面、声音全在本机算，不用拍、不用 AI 视频模型、不用任何图片和音频素材
-- **快**：一条 45 秒 1080x1920 的视频，普通电脑跑一分钟左右
-- **能改**：颜色、球数、球大小、转速、弯臂形状、变球规则、计数器、声音，都在一个 json 里
+### 为什么直接做成开源 Skill
+- **纯代码、零抽卡费**：物理模拟、画面渲染、动态滤波和配乐全在本机算，不烧视频模型积分
+- **两种爆款模板一步到位**：
+  - `scripts/physim.py`：齿轮变球（对标 NexusBox Lab 风格）
+  - `scripts/ring_escape.py`：破环逃逸（含 6 套配色主题、3 种环型设计、自动鼓点检测踩点破圈、闷音→清晰实时滤镜，内置原创合成配乐，也可一键换任意本地歌曲）
+- **快且可改**：半分辨率预览二三十秒出片，正片 1080×1920，所有参数都在 `presets/*.json` 里
 
 ### 装
 
-把这个仓库的链接丢给 Claude Code（或 Codex），说「帮我装成 Skill」。
+把这个仓库的链接丢给 Claude Code / Codex / Antigravity，说「帮我装成 Skill」。
 
 需要 Python 3.10+、`pip install numpy scipy opencv-python`，以及命令行能用的 `ffmpeg`。
 
 ### 用
 
-在 Claude Code 里说「做一条解压小球视频，40 秒，颜色用粉蓝色系」。或者自己跑：
-
-```
+**1）齿轮变球**
+```bash
 python scripts/physim.py presets/gear-multiply.json -o 预览.mp4 --preview   # 半分辨率，二三十秒
 python scripts/physim.py presets/gear-multiply.json -o 成片.mp4             # 1080x1920 正片
 ```
 
-参数说明见 [`SKILL.md`](SKILL.md)。
+**2）破环逃逸（内置配乐或换自己的歌）**
+```bash
+python scripts/ring_escape.py presets/ring-escape-eclipse.json -o 预览.mp4 --preview
+python scripts/ring_escape.py presets/ring-escape-eclipse.json -o 成片.mp4
+python scripts/ring_escape.py presets/ring-escape-fire.json -o 烈焰版.mp4 --audio my_song.mp3
+```
+
+可用预设：`presets/gear-multiply.json`、`presets/ring-escape-eclipse.json`、`presets/ring-escape-fire.json`、`presets/ring-escape-rainbow.json`。完整参数说明见 [`SKILL.md`](SKILL.md)。
 
 ### 许可
 
-代码 MIT。玩法参考了 IG / TikTok 上的物理解压号（比如 NexusBox Lab），代码是从零写的，不含对方任何素材。
+代码 MIT。玩法参考了 IG / TikTok 上的物理解压号（如 NexusBox Lab、ring_escape0），全部代码与内置配乐均从零编写，不含对方任何素材。
+
+---
 
 ## English
 
-Zero gravity, balls drifting inside a circle. A gear at the centre carries two curved arms turning in opposite directions; every ball that touches the gear turns into several balls of the current colour, so each new colour grows out from the middle and pushes the old ones aside. When the circle is full it bursts, the balls flood the screen and then scatter. Collision sounds are synthesized per impact and get denser as the balls multiply.
+A pure-code **Claude / Antigravity Skill** for generating oddly-satisfying physics shorts locally with `numpy`, `scipy`, `opencv-python`, and `ffmpeg` — no footage, no AI video APIs.
 
-The demo above was generated from scratch by this skill. Everything is computed locally from code: physics (numpy + scipy), drawing (OpenCV), audio (numpy), muxed with ffmpeg. No footage, no video model, no assets. A 45-second 1080x1920 short renders in about a minute.
+- **Mode 1 · Gear Multiply (`scripts/physim.py`)**: Zero-gravity balls multiply when touching a dual-arm rotating gear until the circle bursts, with synthesized collision audio. Demo: [`assets/demo.mp4`](assets/demo.mp4).
+- **Mode 2 · Ring Escape (`scripts/ring_escape.py`)**: 2,000 concentric notched rotating rings count down around a dark core while a neon orb shatters cascades of rings with eclipse corona flares and stardust. Features **beat-synced breakouts** and **dynamic muffled-to-clear low-pass audio** — works out-of-the-box with a built-in 2am synth track or any MP3/WAV via `--audio`. Demo: [`assets/ring_escape_demo.mp4`](assets/ring_escape_demo.mp4).
 
-Install: give this repo's URL to Claude Code and ask it to install it as a skill. Requires Python 3.10+, `numpy scipy opencv-python`, and `ffmpeg`.
+Install by sharing this repo URL with Claude Code / Codex / Antigravity. Requires Python 3.10+, `numpy scipy opencv-python`, and `ffmpeg`.
 
-```
-python scripts/physim.py presets/gear-multiply.json -o out.mp4 --preview
+```bash
+# Mode 1: Gear Multiply
 python scripts/physim.py presets/gear-multiply.json -o out.mp4
+
+# Mode 2: Ring Escape (built-in music or drop your own song)
+python scripts/ring_escape.py presets/ring-escape-eclipse.json -o ring_out.mp4
+python scripts/ring_escape.py presets/ring-escape-fire.json -o ring_fire.mp4 --audio song.mp3
 ```
 
 License: MIT.

@@ -1,0 +1,9 @@
+{
+  "design": "rainbow_rings",
+  "theme": "rainbow",
+  "duration": 30.0,
+  "fps": 60,
+  "rings": {
+    "count": 1000
+  }
+}
