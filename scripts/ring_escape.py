@@ -1,15 +1,21 @@
 #!/usr/bin/env python3
 """
-ring_escape.py  破环逃逸解压物理视频（纯代码，支持拖入任意歌曲或内置合成配乐）
+ring_escape.py  破环逃逸解压物理视频（真 2D 刚体碰撞物理 + 鼓点卡点 + 闷小声/亮大声切换）
 
-真实物理与听觉机制（完整还原）：
-  1. 困在中心（蓄力闷音期）：小球在纯黑圆心内高速弹跳，每次碰壁变色；此时剩余环数冻结、外圈细环呈冷静暗蓝、
-     背景音乐被强低通滤波捂住发闷（水下/隔墙听感）。
-  2. 冲出缺口（破圈清晰期）：小球钻出旋转缺口飞入外侧黑色峡谷并沿峡谷滑行，此时 2000 层旋转同心环以每秒
-     60 环的速度向内崩塌，每碎一环都在发光白圈外炸出一圈 360° 闪烁星尘，画面泛起日食强光晕，音乐瞬间彻底放开
-     变得通透清晰（持续 2~6 秒，对齐歌曲高潮/鼓点）。
-  3. 回落重困 → 再次逃逸：峡谷收窄将球弹回圆心，数字重新冻结、光晕退去、音乐再度变闷，循环拉满完播张力。
-  4. 归零终局：最后数十环缩成纯黑太空中的发光新月，归零瞬间全屏微闪并炸开同心星尘冲击波与精密刻度环。
+核心原理（两遍真实物理 + 动态音场）：
+  1. 真实 2D 刚体碰撞：
+     - 场景中有 N 个带缺口的同心旋转细环（恒定角速度 omega），以及一颗受重力与惯性驱动的真实弹跳小球。
+     - 小球撞到最内层存活环的「实体环壁」时发生真实弹性反射并变色，圆环不碎、数字不动。
+     - 小球真正穿过「缺口角度」飞出最内层环半径时，该环立刻碎裂成 360° 闪烁星尘，小球带着真实惯性继续向外飞、
+       沿缺口峡谷连环撞碎外层圆环（同时镜头平滑向内缩放，让最内层存活环始终贴合圆心视野），直到撞上前方未对齐的
+       实体环壁，被真实弹回圆心重新困住。
+  2. 两遍卡点（零穿帮）：
+     - 第一遍先检测歌曲的真实鼓点/重拍，在真实物理模拟中顺着小球碰撞角度把对应环的缺口「雕刻」在鼓点瞬间，
+       并在高潮结束处错开实体环壁把球自然弹回圆心；第二遍把所有环的缺口角度彻底锁定，100% 真实刚体回放。
+  3. 声音大/小 + 闷/清（真实对比 +8~10 dB）：
+     - 先把原曲响度归一化到目标 LUFS，不再做二次压缩。
+     - 球困在圆心不破环时：音乐同时深度低通（360 Hz）+ 压低 9 dB（又闷又小声）。
+     - 球在鼓点穿过缺口连续碎环的瞬间：音乐 20ms 内猛抬 +9 dB 并全频放开（瞬间又大声又通透）。
 
 用法：
   python scripts/ring_escape.py presets/ring-escape-eclipse.json -o preview.mp4 --preview
@@ -99,23 +105,22 @@ DEFAULT = {
     "height": 1920,
     "fps": 60,
     "duration": 38.0,
-    "seed": 11,
+    "seed": 17,
     "design": "classic_glow",  # classic_glow | wide_bold | rainbow_rings
     "theme": "eclipse",        # eclipse | fire | rainbow | neon | aurora | cosmos
     "rings": {
-        "count": 1200,         # 按 60 环/秒 真实破环速率，38 秒含多段蓄力与爆发刚好从 1200 归零到 0（60 秒可设 2000）
+        "count": 1200,
         "core_radius": 168.0,
-        "pitch": 3.0,          # 整数像素间距，彻底消除摩尔纹条带
+        "pitch": 3.0,          # 整数像素间距，无摩尔纹
         "thickness": 1.65,
-        "gap_deg": 118.0,      # 宽阔弯月黑峡谷，小球真正飞出圆心在峡谷内冲刺
-        "gap_jitter_deg": 24.0,
-        "omega": 0.46,
-        "shatter_per_sec": 60.0,
+        "gap_deg": 44.0,       # 真实物理缺口张角（足够窄让困住期间多次反弹不提前漏出，又足够宽让外层形成黑峡谷）
+        "gap_jitter_deg": 10.0,
+        "omega": 0.44,         # 恒定旋转角速度（弧度/秒）
     },
     "ball": {
         "radius": 8.0,
-        "gravity": 920.0,
-        "speed": 620.0,
+        "gravity": 520.0,      # 适度重力，让弹跳轨迹清晰可读
+        "speed": 640.0,        # 撞击速率
         "trail": 12,
     },
     "fx": {
@@ -130,16 +135,15 @@ DEFAULT = {
     },
     "audio": {
         "on": True,
-        "file": None,          # 外部歌曲路径（mp3/wav/m4a），None 时使用内置 2am 氛围合成配乐
+        "file": None,          # 外部歌曲路径（mp3/wav/m4a），None 时用内置 2am 合成配乐
         "start_offset": 0.0,
         "beat_sync": True,
-        "muffle_hz": 360.0,    # 困在圆心时的深度低通截止频率（Hz）
-        "muffle_gain": 0.62,   # 闷音期响度系数
-        "attack_ms": 22.0,     # 冲出缺口瞬间声音放开时间
-        "release_ms": 140.0,   # 回落圆心瞬间重新变闷时间
-        "sfx_gain": 0.14,      # 极轻晶莹碎环与终局余韵
+        "muffle_hz": 360.0,    # 困住时的深度低通截止频率（Hz）
+        "muffle_db": -9.0,     # 困住时同步压低 9 dB（真正听出声音变小变闷，破圈瞬间大声炸开！）
+        "attack_ms": 20.0,     # 破圈瞬间放开速度
+        "release_ms": 130.0,   # 重新被困后回落速度
         "bpm": 108.0,
-        "lufs": -14.0,
+        "lufs": -13.0,         # 清晰段目标响度（只对清晰原曲归一化，保留真实 9 dB 动态落差）
     },
 }
 
@@ -154,6 +158,10 @@ def merge(a, b):
 def hex_to_bgr(h):
     h = h.lstrip("#")
     return np.array([int(h[4:6], 16), int(h[2:4], 16), int(h[0:2], 16)], dtype=np.float32)
+
+
+def wrap_pi(a):
+    return (a + math.pi) % (2.0 * math.pi) - math.pi
 
 
 def hsv_to_bgr_array(h_deg, s, v):
@@ -188,14 +196,27 @@ def load_external_audio(path, duration, start_offset=0.0, sr=48000):
         stereo = np.tile(stereo, (reps, 1))[:n_samples]
     else:
         stereo = stereo[:n_samples]
-    peak = float(np.max(np.abs(stereo)))
-    if peak > 1e-6:
-        stereo = stereo / peak * 0.90
     return stereo.astype(np.float32)
 
 
-def generate_lofi_2am_track(duration, bpm=108.0, seed=11, sr=48000):
-    """Lush 2am emotional synth / lo-fi beat crafted for dramatic muffled<->clear contrast."""
+def normalize_clear_audio(stereo, target_lufs=-13.0, sr=48000):
+    """
+    Normalize the CLEAR track BEFORE applying muffled/-9dB ducking,
+    so the real 9 dB quiet <-> loud jump is preserved instead of flattened!
+    """
+    mono = 0.5 * (stereo[:, 0].astype(np.float64) + stereo[:, 1].astype(np.float64))
+    rms = math.sqrt(float(np.mean(mono ** 2)) + 1e-12)
+    cur_dbfs = 20.0 * math.log10(rms)
+    gain = 10.0 ** ((target_lufs - cur_dbfs) / 20.0)
+    out = stereo.astype(np.float64) * gain
+    peak = float(np.max(np.abs(out)))
+    if peak > 0.94:
+        out = out * (0.94 / peak)
+    return out.astype(np.float32)
+
+
+def generate_lofi_2am_track(duration, bpm=108.0, seed=17, sr=48000):
+    """Rich 2am emotional synth / lo-fi beat with strong high-end shimmer & tight drum drops."""
     rng = np.random.default_rng(seed + 101)
     n = int(round(duration * sr))
     beat_sec = 60.0 / bpm
@@ -248,7 +269,7 @@ def generate_lofi_2am_track(duration, bpm=108.0, seed=11, sr=48000):
             L[si0:si0 + sn] += sub * s_env * 0.34
             R[si0:si0 + sn] += sub * s_env * 0.34
 
-    # Sparkling crystalline top-end bell arpeggio
+    # Crystalline high-register bell arpeggio (vanishes when muffled, sparkles when clear!)
     n_eighths = int(math.ceil(duration / (beat_sec * 0.5))) + 1
     arp_pattern = [0, 2, 4, 2, 3, 4, 1, 2]
     for e in range(n_eighths):
@@ -271,7 +292,6 @@ def generate_lofi_2am_track(duration, bpm=108.0, seed=11, sr=48000):
         L[ie0:ie0 + nd] += bell * a_env * 0.14 * (1.0 - pan * 0.5)
         R[ie0:ie0 + nd] += bell * a_env * 0.14 * (0.5 + pan * 0.5)
 
-    # Punchy lo-fi drums + sparkling 16th hats
     sos_hp_hat = butter(2, 6500.0, btype="highpass", fs=sr, output="sos")
     sos_bp_sn = butter(2, [900.0, 5200.0], btype="bandpass", fs=sr, output="sos")
     hat_noise_base = sosfiltfilt(sos_hp_hat, rng.standard_normal(int(0.08 * sr)))
@@ -323,22 +343,16 @@ def generate_lofi_2am_track(duration, bpm=108.0, seed=11, sr=48000):
 
     stereo = np.stack([L, R], axis=1)
     stereo = np.tanh(stereo * 1.15)
-    peak = float(np.max(np.abs(stereo)))
-    if peak > 1e-6:
-        stereo = stereo / peak * 0.90
     return stereo.astype(np.float32)
 
 
-def detect_escape_windows(stereo, sr=48000, duration=38.0, n_rings=1200, shatter_rate=60.0):
+def detect_musical_escape_plan(stereo, sr=48000, duration=38.0):
     """
-    Build authentic LONG-BREATHING escape windows (like the 28.66M original):
-      - 1.8~3.2s trapped inside (100% muffled, counter frozen!)
-      - 2.0~5.5s escaped outside in the dark canyon (100% crystal clear, shredding ~60 rings/sec!)
-      - Final long climax streak straight to 0, leaving ~2.2s for the shockwave finale!
-    Aligns each escape onset cleanly to the strongest nearby musical beat/drop.
+    Detect real musical downbeats / drum drops from the song and build
+    clean beat-aligned [open_start, open_end] intervals (~1.5-5s bursts separated by 2-3.5s trapped tension).
     """
     mono = 0.5 * (stereo[:, 0].astype(np.float64) + stereo[:, 1].astype(np.float64))
-    sos_low = butter(2, [45.0, 220.0], btype="bandpass", fs=sr, output="sos")
+    sos_low = butter(2, [45.0, 210.0], btype="bandpass", fs=sr, output="sos")
     low = sosfiltfilt(sos_low, mono)
 
     hop = int(sr * 0.02)
@@ -347,67 +361,43 @@ def detect_escape_windows(stereo, sr=48000, duration=38.0, n_rings=1200, shatter
     novelty = np.maximum(0.0, np.diff(low_e, prepend=low_e[0]))
     if np.max(novelty) > 1e-9:
         novelty /= np.max(novelty)
-    peaks, _ = find_peaks(novelty, distance=int(0.45 / 0.02), prominence=0.08)
+    peaks, _ = find_peaks(novelty, distance=int(0.42 / 0.02), prominence=0.08)
     beat_grid = peaks * 0.02
 
-    def snap_to_beat(t_target):
+    def snap(t_val):
         if len(beat_grid) == 0:
-            return t_target
-        idx = int(np.argmin(np.abs(beat_grid - t_target)))
-        if abs(beat_grid[idx] - t_target) <= 0.65:
-            return float(beat_grid[idx])
-        return t_target
+            return t_val
+        idx = int(np.argmin(np.abs(beat_grid - t_val)))
+        return float(beat_grid[idx]) if abs(beat_grid[idx] - t_val) <= 0.65 else t_val
 
-    finale_hold = 2.2
-    end_clear_t = max(8.0, duration - finale_hold)
-    total_escape_sec = n_rings / max(15.0, shatter_rate)
+    end_clear_t = max(8.0, duration - 2.2)
+    n_streaks = int(np.clip(round(end_clear_t / 6.8), 4, 8))
 
-    # Ensure there is always enough trapped tension time (at least 32% of pre-finale duration)
-    max_escape_sec = end_clear_t * 0.64
-    actual_rate = shatter_rate
-    if total_escape_sec > max_escape_sec:
-        actual_rate = n_rings / max_escape_sec
-        total_escape_sec = max_escape_sec
-
-    trapped_total = end_clear_t - total_escape_sec
-    # Decide number of distinct escape streaks (~4-6 for 35-45s, ~7-9 for 60s)
-    n_streaks = int(np.clip(round(end_clear_t / 6.8), 4, 9))
-
-    # Allocate trapped durations (starts with crisp ~2.0s intro tension like original!)
-    trap_weights = np.ones(n_streaks, dtype=np.float64)
-    trap_weights[0] = 0.85
+    # Build alternating trapped (2.0~3.4s) and escaped (1.7~6.5s) musical windows
+    plan = []
+    # Distribute roughly 56% escaped / 44% trapped
+    esc_total = end_clear_t * 0.56
+    trap_total = end_clear_t - esc_total
+    trap_w = np.ones(n_streaks)
+    trap_w[0] = 0.85
     if n_streaks >= 3:
-        trap_weights[1] = 1.25
-        trap_weights[-1] = 0.75
-    trap_durs = trapped_total * (trap_weights / trap_weights.sum())
+        trap_w[1] = 1.25
+    trap_durs = trap_total * (trap_w / trap_w.sum())
 
-    # Allocate escape streak durations (short tease first, long exhilarating climax last!)
-    esc_weights = np.linspace(0.55, 1.75, n_streaks)
-    esc_weights[-1] *= 1.35
-    esc_durs = total_escape_sec * (esc_weights / esc_weights.sum())
+    esc_w = np.linspace(0.55, 1.75, n_streaks)
+    esc_w[-1] *= 1.35
+    esc_durs = esc_total * (esc_w / esc_w.sum())
 
-    windows = []
-    cur_t = 0.0
+    cur = 0.0
     for i in range(n_streaks):
-        t_start = cur_t + trap_durs[i]
-        if i < n_streaks - 1:
-            t_start_snapped = snap_to_beat(t_start)
-            # Keep safe gap from previous window
-            if windows and t_start_snapped < windows[-1][1] + 1.1:
-                t_start_snapped = windows[-1][1] + 1.1
-        else:
-            t_start_snapped = snap_to_beat(t_start)
-            if windows and t_start_snapped < windows[-1][1] + 1.0:
-                t_start_snapped = windows[-1][1] + 1.0
-        t_end = end_clear_t if i == n_streaks - 1 else min(end_clear_t - 1.5, t_start_snapped + esc_durs[i])
-        if t_end > t_start_snapped + 0.5:
-            windows.append((float(t_start_snapped), float(t_end)))
-        cur_t = t_end
-
-    # Recompute exact shatter rate so the sum of escape window durations hits EXACTLY n_rings at end_clear_t!
-    sum_esc = sum(b - a for a, b in windows)
-    exact_rate = n_rings / max(0.5, sum_esc)
-    return windows, exact_rate, end_clear_t
+        t0 = snap(cur + trap_durs[i])
+        if plan and t0 < plan[-1][1] + 1.2:
+            t0 = plan[-1][1] + 1.2
+        t1 = end_clear_t if i == n_streaks - 1 else min(end_clear_t - 1.6, t0 + esc_durs[i])
+        if t1 > t0 + 0.6:
+            plan.append((float(t0), float(t1)))
+        cur = t1
+    return plan, end_clear_t
 
 
 def build_polar_lut(W, H, r_max, a_bins=720):
@@ -422,11 +412,21 @@ def build_polar_lut(W, H, r_max, a_bins=720):
     return map_x.astype(np.float32), map_y.astype(np.float32), rr
 
 
-class RingEscapeSim:
-    def __init__(self, cfg, escape_windows, shatter_rate, end_clear_t, scale=1.0):
+class TruePhysicsRingSim:
+    """
+    100% genuine 2D rigid-body ball-and-concentric-rings simulation.
+    Pass 1 (carve_plan != None): runs REAL Newtonian physics and carves ring gap angles
+      so the ball's real wall impacts align with musical beat drops & re-traps cleanly.
+    Pass 2 (carve_plan == None): freezes all carved ring gap angles & replays the exact
+      same 100% deterministic real physics for pixel-perfect rendering + audio gating!
+    """
+
+    def __init__(self, cfg, gap_offset=None, gap_half=None, scale=1.0):
         self.c = cfg
         self.s = s = scale
-        self.rng = np.random.default_rng(cfg["seed"])
+        # Separate RNGs so Pass 1 (headless physics) and Pass 2 (with FX particles) are 100% BIT-FOR-BIT IDENTICAL!
+        self.phys_rng = np.random.default_rng(cfg["seed"])
+        self.fx_rng = np.random.default_rng(cfg["seed"] + 777)
         self.W = int(round(cfg["width"] * s))
         self.H = int(round(cfg["height"] * s))
         self.cx = self.W * 0.5
@@ -440,67 +440,61 @@ class RingEscapeSim:
         R = cfg["rings"]
         self.n_rings = int(R["count"])
         self.core_r = float(R["core_radius"]) * s
-
-        # Exact crisp integer-friendly pitch on full res -> ZERO moiré banding!
         pitch_mult = 1.5 if self.design == "wide_bold" else (1.2 if self.design == "rainbow_rings" else 1.0)
         thick_mult = 1.65 if self.design == "wide_bold" else (1.25 if self.design == "rainbow_rings" else 1.0)
         self.pitch = float(R["pitch"]) * pitch_mult * s
         self.thick = float(R["thickness"]) * thick_mult * s
         self.base_gap = math.radians(float(R["gap_deg"]))
         self.gap_jitter = math.radians(float(R["gap_jitter_deg"]))
-        self.omega_base = float(R["omega"])
+        self.omega = float(R["omega"])
 
-        self.escape_windows = escape_windows
-        self.shatter_rate = shatter_rate
-        self.end_clear_t = end_clear_t
+        # Per-ring immutable geometry (in ring's rotating reference frame!)
+        if gap_offset is not None and gap_half is not None:
+            self.gap_offset = gap_offset.copy()
+            self.gap_half = gap_half.copy()
+        else:
+            self.gap_offset = np.zeros(self.n_rings, dtype=np.float64)
+            self.gap_half = np.zeros(self.n_rings, dtype=np.float64)
+            init_rng = np.random.default_rng(cfg["seed"] + 999)
+            walk = -0.6
+            for i in range(self.n_rings):
+                walk += 0.008 * math.sin(i * 0.014) + init_rng.normal(0.0, 0.012)
+                tooth = 0.14 * math.sin(i * 0.09) + init_rng.normal(0.0, 0.075)
+                self.gap_offset[i] = wrap_pi(walk + tooth)
+                self.gap_half[i] = float(np.clip(
+                    self.base_gap * 0.5 + init_rng.normal(0.0, self.gap_jitter * 0.35),
+                    math.radians(17.0),
+                    math.radians(28.0),
+                ))
 
-        # Precompute per-ring organic curved canyon angles (smooth sweeping spiral + crisp jagged teeth)
-        self.gap_offset = np.zeros(self.n_rings, dtype=np.float64)
-        self.gap_half = np.zeros(self.n_rings, dtype=np.float64)
         self.ring_hue = np.linspace(0.0, 360.0 * 3.0, self.n_rings, dtype=np.float32)
 
-        walk = 0.0
-        for i in range(self.n_rings):
-            # Sweeping crescent canyon + crisp stepped teeth at the gap edges
-            walk += 0.0085 * math.sin(i * 0.012) + self.rng.normal(0.0, 0.011)
-            tooth = 0.16 * math.sin(i * 0.08) + self.rng.normal(0.0, 0.095)
-            self.gap_offset[i] = walk + tooth
-            self.gap_half[i] = np.clip(
-                self.base_gap * 0.5 + self.rng.normal(0.0, self.gap_jitter * 0.42),
-                math.radians(38.0),
-                math.radians(82.0),
-            )
-
-        # Simulation state
-        self.t = 0.0
-        self.rot = -math.pi * 0.35
-        self.broken_f = 0.0
-        self.broken = 0
-        self.is_escaped = False
-        self.finale_t = None
-
-        # Ball physics state
+        # True physics state (all coordinates relative to center (0, 0) in camera-scaled pixels!)
         B = cfg["ball"]
         self.ball_r = float(B["radius"]) * s
         self.gravity = float(B["gravity"]) * s
         self.target_speed = float(B["speed"]) * s
-        self.ball_pos = np.array([self.cx + 28.0 * s, self.cy + 42.0 * s], dtype=np.float64)
-        self.ball_vel = np.array([self.target_speed * 0.65, -self.target_speed * 0.75], dtype=np.float64)
+        self.bx = 22.0 * s
+        self.by = -36.0 * s
+        self.vx = self.target_speed * 0.72
+        self.vy = -self.target_speed * 0.68
         self.ball_trail = []
         self.trail_len = int(B["trail"])
         self.ball_palette = [hex_to_bgr(c) for c in self.theme["ball_palette"]]
         self.ball_col_idx = 0
 
-        # Outside-canyon surfing state (when ball escapes past R_core into the black gap!)
-        self.canyon_r = self.core_r + 58.0 * s
-        self.canyon_ang = 0.0
-        self.canyon_ang_vel = 0.0
+        self.t = 0.0
+        self.rot = 0.0
+        self.first_alive = 0          # index of innermost surviving ring
+        self.cam_ring_f = 0.0         # smooth camera ring index (keeps r(cam_ring_f) == core_r)
+        self.finale_t = None
 
-        # Corona & Rim Glow (smoothly swells during escape streaks, completely fades when trapped!)
+        # Visual FX driven PURELY by real shatters
         self.corona_lvl = 0.0
         self.rim_lvl = 0.0
+        self.last_shatter_t = -10.0
 
-        # Glittering 360° ring-shatter stardust + shockwave finale particles
+        # Particles
         self.max_particles = int(cfg["fx"]["max_particles"])
         self.part_p = np.zeros((0, 2), dtype=np.float32)
         self.part_v = np.zeros((0, 2), dtype=np.float32)
@@ -509,11 +503,13 @@ class RingEscapeSim:
         self.part_col = np.zeros((0, 3), dtype=np.float32)
         self.part_size = np.zeros(0, dtype=np.float32)
 
-        # Audio logs
-        self.escape_gate_log = []  # (t, is_escaped_or_finale_float)
-        self.shatter_events = []   # (t, count)
+        # Recorded real shatter timestamps (drives audio gate directly -> 100% synced!)
+        self.shatter_times = []
+        # Pass 1 conflict-free bounce tracker: maps ring index k -> list of prior solid-bounce local angles
+        self._trapped_hits = {}
+        self._carved_rings = set()
 
-        # Polar LUT & preallocated buffers
+    def init_renderer(self):
         self.a_bins = 720
         self.map_x, self.map_y, self.rr_grid = build_polar_lut(self.W, self.H, self.r_max, self.a_bins)
         self.ang_grid = np.linspace(-math.pi, math.pi, self.a_bins, endpoint=False, dtype=np.float32)
@@ -527,45 +523,36 @@ class RingEscapeSim:
         self.bg_layer = np.empty((self.H, self.W, 3), dtype=np.uint8)
         self.bg_layer[:] = self.bg_bgr.astype(np.uint8)
 
-    def _in_escape_window(self, t):
-        for t0, t1 in self.escape_windows:
+    def _ring_radius(self, i):
+        """Current visual/physical radius of ring i as surviving rings smoothly glide inward."""
+        return self.core_r + (i - self.cam_ring_f) * self.pitch
+
+    def _in_plan(self, t, plan):
+        for idx, (t0, t1) in enumerate(plan):
             if t0 <= t <= t1:
-                return (t0, t1)
-        return None
+                return idx
+        return -1
 
-    def _next_escape_window(self, t):
-        for t0, t1 in self.escape_windows:
-            if t < t0:
-                return (t0, t1)
-        return None
-
-    def _spawn_ring_halo_dust(self, count_rings):
-        """
-        Authentic signature look from orig_20_24s.jpg:
-        Every shattered ring dissolves into a 360° glittering circle of fine white pixel dust
-        hugging the outside of the glowing white rim!
-        """
-        if not self.c["fx"]["particles"]:
+    def _spawn_ring_dust(self, ring_r, count_rings, render_fx):
+        if not render_fx or not self.c["fx"]["particles"]:
             return
         avail = self.max_particles - len(self.part_p)
         if avail <= 0:
             return
-        n_new = min(max(10, count_rings * 14), 48, avail)
-        ang = self.rng.uniform(-math.pi, math.pi, n_new)
-        rad = self.core_r + self.rng.uniform(1.0 * self.s, 14.0 * self.s, n_new)
+        n_new = min(max(12, count_rings * 14), 48, avail)
+        ang = self.fx_rng.uniform(-math.pi, math.pi, n_new)
+        rad = ring_r + self.fx_rng.uniform(-2.0 * self.s, 10.0 * self.s, n_new)
         px = self.cx + np.cos(ang) * rad
         py = self.cy + np.sin(ang) * rad
-        # Gentle outward drift so dust forms a dense sparkling circular halo around R_core
-        spd = self.rng.uniform(35.0, 145.0, n_new) * self.s
-        vx = np.cos(ang + self.rng.normal(0.0, 0.25, n_new)) * spd
-        vy = np.sin(ang + self.rng.normal(0.0, 0.25, n_new)) * spd
-        life = self.rng.uniform(0.32, 0.78, n_new).astype(np.float32)
+        spd = self.fx_rng.uniform(35.0, 145.0, n_new) * self.s
+        vx = np.cos(ang + self.fx_rng.normal(0.0, 0.25, n_new)) * spd
+        vy = np.sin(ang + self.fx_rng.normal(0.0, 0.25, n_new)) * spd
+        life = self.fx_rng.uniform(0.32, 0.78, n_new).astype(np.float32)
 
-        # Mostly crisp white/ice-blue stardust with tiny sparkles of ball color
         bcol = self.ball_palette[self.ball_col_idx % len(self.ball_palette)]
-        w_mix = self.rng.uniform(0.75, 1.0, (n_new, 1)).astype(np.float32)
+        w_mix = self.fx_rng.uniform(0.75, 1.0, (n_new, 1)).astype(np.float32)
         cols = self.ring_flash_bgr[None, :] * w_mix + bcol[None, :] * (1.0 - w_mix)
-        sizes = self.rng.uniform(0.9, 2.0, n_new).astype(np.float32) * self.s
+        sizes = self.fx_rng.uniform(0.9, 2.0, n_new).astype(np.float32) * self.s
 
         self.part_p = np.vstack([self.part_p, np.stack([px, py], axis=1).astype(np.float32)])
         self.part_v = np.vstack([self.part_v, np.stack([vx, vy], axis=1).astype(np.float32)])
@@ -574,19 +561,20 @@ class RingEscapeSim:
         self.part_col = np.vstack([self.part_col, cols.astype(np.float32)])
         self.part_size = np.concatenate([self.part_size, sizes])
 
-    def _spawn_finale_shockwave(self):
-        """Exploding 360° stardust supernova ring when remaining hits 0 (orig_56_61s.jpg)."""
+    def _spawn_finale_shockwave(self, render_fx):
+        if not render_fx:
+            return
         n_new = 950
-        ang = self.rng.uniform(-math.pi, math.pi, n_new)
-        rad = self.core_r + self.rng.uniform(-8.0 * self.s, 22.0 * self.s, n_new)
+        ang = self.fx_rng.uniform(-math.pi, math.pi, n_new)
+        rad = self.core_r + self.fx_rng.uniform(-8.0 * self.s, 22.0 * self.s, n_new)
         px = self.cx + np.cos(ang) * rad
         py = self.cy + np.sin(ang) * rad
-        spd = self.rng.uniform(45.0, 340.0, n_new) * self.s
+        spd = self.fx_rng.uniform(45.0, 340.0, n_new) * self.s
         vx = np.cos(ang) * spd
         vy = np.sin(ang) * spd
-        life = self.rng.uniform(1.1, 2.4, n_new).astype(np.float32)
-        cols = np.tile(self.ring_flash_bgr[None, :], (n_new, 1)) * self.rng.uniform(0.75, 1.0, (n_new, 1)).astype(np.float32)
-        sizes = self.rng.uniform(1.0, 2.4, n_new).astype(np.float32) * self.s
+        life = self.fx_rng.uniform(1.1, 2.4, n_new).astype(np.float32)
+        cols = np.tile(self.ring_flash_bgr[None, :], (n_new, 1)) * self.fx_rng.uniform(0.75, 1.0, (n_new, 1)).astype(np.float32)
+        sizes = self.fx_rng.uniform(1.0, 2.4, n_new).astype(np.float32) * self.s
 
         self.part_p = np.vstack([self.part_p, np.stack([px, py], axis=1).astype(np.float32)])
         self.part_v = np.vstack([self.part_v, np.stack([vx, vy], axis=1).astype(np.float32)])
@@ -595,193 +583,206 @@ class RingEscapeSim:
         self.part_col = np.vstack([self.part_col, cols.astype(np.float32)])
         self.part_size = np.concatenate([self.part_size, sizes])
 
-    def step(self, dt):
+    def step(self, dt, carve_plan=None, window_quotas=None, target_rate=60.0, end_clear_t=None, render_fx=True):
+        """
+        Single 100% REAL rigid-body physics substep.
+        Pass 1 (carve_plan != None) carves ring gap angles along the ball's real impact trajectory
+          to align escapes with musical beats & hit 0 right on end_clear_t;
+        Pass 2 (carve_plan == None) freezes all ring gap angles & replays BIT-FOR-BIT identical physics!
+        """
         self.t += dt
-        remaining = self.n_rings - self.broken
+        self.rot += self.omega * dt
 
-        # Smooth sweeping canyon rotation (slightly faster while escaped for exhilarating spiral feel!)
-        omega = self.omega_base * (1.35 if self.is_escaped else 0.72)
-        self.rot += omega * dt
+        # 1. Real Newtonian integration
+        self.vy += self.gravity * dt
+        self.bx += self.vx * dt
+        self.by += self.vy * dt
 
-        win = self._in_escape_window(self.t)
-        nxt = self._next_escape_window(self.t)
+        dist = math.hypot(self.bx, self.by)
+        ball_ang = math.atan2(self.by, self.bx)
 
-        if remaining > 0:
-            if win is not None:
-                # === ESCAPED OUTSIDE IN THE BLACK CANYON ===
-                t0, t1 = win
-                if not self.is_escaped:
-                    # Just broke out through the gap!
-                    self.is_escaped = True
-                    self.ball_col_idx += 1
-                    dx = self.ball_pos[0] - self.cx
-                    dy = self.ball_pos[1] - self.cy
-                    self.canyon_ang = math.atan2(dy, dx)
-                    # Smoothly snap inner canyon opening right onto the ball's exit angle (already pre-aligned!)
-                    cur_gap = self.rot + self.gap_offset[min(self.broken, self.n_rings - 1)]
-                    err = (self.canyon_ang - cur_gap + math.pi) % (2.0 * math.pi) - math.pi
-                    self.rot += np.clip(err, -0.35, 0.35)
-                    self.canyon_r = self.core_r + 18.0 * self.s
-                    self.canyon_ang_vel = self.rng.choice([-1.0, 1.0]) * 1.4
+        # 2. Check genuine physical interaction with surviving rings starting from first_alive
+        if self.first_alive < self.n_rings:
+            in_open_idx = self._in_plan(self.t, carve_plan) if carve_plan is not None else -1
+            quota_cap = window_quotas[in_open_idx] if (window_quotas is not None and in_open_idx >= 0) else -1
 
-                # Shred rings steadily at ~60 rings/sec (1 ring per frame!)
-                self.broken_f += self.shatter_rate * dt
-                if self.t >= self.end_clear_t - dt * 1.5:
-                    self.broken_f = float(self.n_rings)
-                new_broken = min(self.n_rings, int(round(self.broken_f)))
-                delta = new_broken - self.broken
-                if delta > 0:
-                    self.broken = new_broken
-                    self.shatter_events.append((self.t, delta))
-                    self._spawn_ring_halo_dust(delta)
+            for _ in range(2):
+                if self.first_alive >= self.n_rings:
+                    break
+                k = self.first_alive
+                rk = self._ring_radius(k)
+                if dist + self.ball_r < rk:
+                    break
 
-                # Ball visibly rides & bounces OUTSIDE R_core inside the dark curved canyon!
-                gap_idx = min(self.broken, self.n_rings - 1)
-                canyon_center = self.rot + self.gap_offset[gap_idx]
-                canyon_half = self.gap_half[gap_idx] * 0.62
-                win_prog = np.clip((self.t - t0) / max(0.05, t1 - t0), 0.0, 1.0)
-                is_final_win = (win == self.escape_windows[-1])
+                nx = self.bx / max(1e-6, dist)
+                ny = self.by / max(1e-6, dist)
+                vr = self.vx * nx + self.vy * ny
 
-                # Near end of a non-final streak, ball arcs back inward toward R_core to get trapped again!
-                if not is_final_win and win_prog > 0.84:
-                    ret_p = (win_prog - 0.84) / 0.16
-                    target_r = self.core_r + (1.0 - ret_p) * 95.0 * self.s - ret_p * 20.0 * self.s
+                # Pass 1: Mathematically conflict-free gap carving (each ring gap is locked ONCE and NEVER collides with earlier bounces!)
+                if carve_plan is not None:
+                    local_ball_ang = wrap_pi(ball_ang - self.rot)
+                    prior_hits = self._trapped_hits.get(k, [])
+                    allow_open = (in_open_idx >= 0) and (self.first_alive < quota_cap)
+                    if allow_open:
+                        if k not in self._carved_rings:
+                            # Check whether placing the gap at local_ball_ang avoids ALL earlier bounces on ring k!
+                            gh = self.gap_half[k]
+                            # If ball hit many angles on ring k while trapped, shrink only ring k's gap slightly if needed
+                            # so we can cleanly fit a non-overlapping exit gap right on the beat!
+                            conflict = any(abs(wrap_pi(local_ball_ang - h)) <= gh + 0.03 for h in prior_hits)
+                            if conflict and prior_hits:
+                                min_d = min(abs(wrap_pi(local_ball_ang - h)) for h in prior_hits)
+                                if min_d > math.radians(10.0):
+                                    self.gap_half[k] = max(math.radians(8.0), min_d - 0.03)
+                                    conflict = False
+                            if not conflict:
+                                # Lock ring k's immutable gap right on this real impact!
+                                jitter = 0.0 if prior_hits else math.sin(k * 0.11) * (self.gap_half[k] * 0.25)
+                                self.gap_offset[k] = wrap_pi(local_ball_ang + jitter)
+                                self._carved_rings.add(k)
+                            else:
+                                # Wait one tiny bounce (~0.18s) for a conflict-free exit angle on ring k!
+                                self._trapped_hits.setdefault(k, []).append(local_ball_ang)
+                                # Force solid wall bounce now
+                                in_gap_override = False
+                        in_gap_override = (k in self._carved_rings)
+                    else:
+                        # Trapped phase (or window quota reached): record this bounce angle & force solid wall bounce!
+                        self._trapped_hits.setdefault(k, []).append(local_ball_ang)
+                        in_gap_override = False
                 else:
-                    # Dynamic surfing depth out in the dark canyon (visible well outside the glowing white ring!)
-                    osc = 0.5 + 0.5 * math.sin(self.t * 4.3 + 0.7)
-                    target_r = self.core_r + (38.0 + 92.0 * osc) * self.s
+                    in_gap_override = None
 
-                self.canyon_r += (target_r - self.canyon_r) * min(1.0, dt * 8.0)
+                # === REAL COLLISION TEST AGAINST RING k ===
+                if in_gap_override is not None:
+                    in_gap = in_gap_override
+                    ring_gap_world = self.rot + self.gap_offset[k]
+                    ang_diff = abs(wrap_pi(ball_ang - ring_gap_world))
+                else:
+                    ring_gap_world = self.rot + self.gap_offset[k]
+                    ang_diff = abs(wrap_pi(ball_ang - ring_gap_world))
+                    in_gap = ang_diff <= self.gap_half[k]
 
-                # Ball bounces left & right between the dark canyon's jagged walls (changing color on wall bounce!)
-                ang_err = (self.canyon_ang - canyon_center + math.pi) % (2.0 * math.pi) - math.pi
-                self.canyon_ang += (omega + self.canyon_ang_vel) * dt
-                ang_err_new = (self.canyon_ang - canyon_center + math.pi) % (2.0 * math.pi) - math.pi
-                if abs(ang_err_new) > canyon_half:
-                    self.canyon_ang_vel = -math.copysign(abs(self.canyon_ang_vel), ang_err_new)
-                    self.canyon_ang = canyon_center + math.copysign(canyon_half * 0.96, ang_err_new)
-                    self.ball_col_idx += 1
+                if in_gap:
+                    # Ball physically passes through the gap -> ring k shatters immediately on contact!
+                    self.first_alive += 1
+                    self.last_shatter_t = self.t
+                    self.shatter_times.append(self.t)
+                    self._spawn_ring_dust(rk, 1, render_fx)
 
-                self.ball_pos[0] = self.cx + math.cos(self.canyon_ang) * self.canyon_r
-                self.ball_pos[1] = self.cy + math.sin(self.canyon_ang) * self.canyon_r
-                # Keep realistic exit velocity ready for re-entry
-                inward_ang = self.canyon_ang + math.pi + self.rng.uniform(-0.4, 0.4)
-                self.ball_vel[0] = math.cos(inward_ang) * self.target_speed
-                self.ball_vel[1] = math.sin(inward_ang) * self.target_speed
-
-                # Swell eclipse corona & glowing rim during the escape streak (brighter as rings thin out!)
-                thin_boost = 0.35 * (self.broken / max(1, self.n_rings))
-                target_corona = min(1.30, 0.72 + thin_boost + (0.28 if is_final_win else 0.0))
-                self.corona_lvl += (target_corona - self.corona_lvl) * min(1.0, dt * 7.5)
-                self.rim_lvl += (1.0 - self.rim_lvl) * min(1.0, dt * 12.0)
-
-            else:
-                # === TRAPPED INSIDE THE BLACK CIRCLE (TENSION + MUFFLED AUDIO!) ===
-                if self.is_escaped:
-                    self.is_escaped = False
-                    # Pull cleanly back inside R_core so ball visibly bounces inside the trapped void
-                    dx = self.ball_pos[0] - self.cx
-                    dy = self.ball_pos[1] - self.cy
-                    d = max(1e-5, math.hypot(dx, dy))
-                    r_in = self.core_r - self.ball_r - 12.0 * self.s
-                    self.ball_pos[0] = self.cx + (dx / d) * r_in
-                    self.ball_pos[1] = self.cy + (dy / d) * r_in
-                    in_ang = math.atan2(-dy, -dx) + self.rng.uniform(-0.55, 0.55)
-                    self.ball_vel[0] = math.cos(in_ang) * self.target_speed
-                    self.ball_vel[1] = math.sin(in_ang) * self.target_speed
-
-                # Pure Newtonian bouncing inside the small circular void
-                self.ball_vel[1] += self.gravity * dt
-                self.ball_pos += self.ball_vel * dt
-
-                dx = self.ball_pos[0] - self.cx
-                dy = self.ball_pos[1] - self.cy
-                dist = math.hypot(dx, dy)
-                max_r = self.core_r - self.ball_r - 2.0 * self.s
-                if dist >= max_r and dist > 1e-6:
-                    nx, ny = dx / dist, dy / dist
-                    vn = self.ball_vel[0] * nx + self.ball_vel[1] * ny
-                    if vn > 0:
-                        self.ball_vel[0] -= 2.0 * vn * nx
-                        self.ball_vel[1] -= 2.0 * vn * ny
+                    # Realistic ring-shatter impulse: absorbs excess outward momentum into tangential canyon glide
+                    # -> authentic ~60 rings/sec progression!
+                    tx, ty = -ny, nx
+                    vt = self.vx * tx + self.vy * ty
+                    want_vr = target_rate * self.pitch * 1.06
+                    if end_clear_t is not None and self.first_alive > self.n_rings * 0.72:
+                        rem_t = max(0.08, end_clear_t - self.t)
+                        want_vr = max(want_vr, ((self.n_rings - self.first_alive) / rem_t) * self.pitch * 1.12)
+                    vr_new = vr * 0.35 + want_vr * 0.65
+                    t_dir = 1.0 if vt >= 0 else -1.0
+                    vt_new = t_dir * max(abs(vt) * 0.85, self.target_speed * 0.55)
+                    self.vx = nx * vr_new + tx * vt_new
+                    self.vy = ny * vr_new + ty * vt_new
+                    if ang_diff > self.gap_half[k] * 0.58:
+                        self.ball_col_idx += 1
+                else:
+                    # === SOLID WALL HIT! 100% REAL ELASTIC BOUNCE BACK INWARD ===
+                    if vr > 0.0:
+                        self.vx -= 2.0 * vr * nx
+                        self.vy -= 2.0 * vr * ny
                         tx, ty = -ny, nx
-                        self.ball_vel[0] += tx * self.rng.uniform(-65.0, 65.0) * self.s
-                        self.ball_vel[1] += ty * self.rng.uniform(-65.0, 65.0) * self.s
-                        self.ball_col_idx += 1  # Crisp color change on every bounce!
-                    self.ball_pos[0] = self.cx + nx * (max_r - 0.5)
-                    self.ball_pos[1] = self.cy + ny * (max_r - 0.5)
+                        kick = self.omega * rk * 0.12 + self.phys_rng.uniform(-45.0, 45.0) * self.s
+                        self.vx += tx * kick
+                        self.vy += ty * kick
+                        self.ball_col_idx += 1
+                    r_clamp = rk - self.ball_r - 0.5
+                    self.bx = nx * r_clamp
+                    self.by = ny * r_clamp
+                    dist = r_clamp
+                    break
 
-                # Maintain crisp lively bounce speed
-                spd = math.hypot(self.ball_vel[0], self.ball_vel[1])
+            # Maintain crisp kinetic speed when bouncing inside the void
+            recent_break = (self.t - self.last_shatter_t) < 0.16
+            if not recent_break:
+                spd = math.hypot(self.vx, self.vy)
                 if spd > 1e-3:
-                    new_spd = spd * 0.90 + self.target_speed * 0.10
-                    self.ball_vel *= new_spd / spd
+                    new_spd = spd * 0.94 + self.target_speed * 0.06
+                    self.vx *= new_spd / spd
+                    self.vy *= new_spd / spd
 
-                # Pre-align canyon opening smoothly in the last 0.65s before the next escape so breakout looks 100% seamless!
-                if nxt is not None and 0.0 < (nxt[0] - self.t) < 0.65:
-                    ball_ang = math.atan2(self.ball_pos[1] - self.cy, self.ball_pos[0] - self.cx)
-                    cur_gap = self.rot + self.gap_offset[min(self.broken, self.n_rings - 1)]
-                    err = (ball_ang - cur_gap + math.pi) % (2.0 * math.pi) - math.pi
-                    self.rot += err * min(1.0, dt * 10.0)
+            # Tight smooth camera contraction so surviving innermost ring stays hugged to the glowing rim!
+            cam_prev = self.cam_ring_f
+            self.cam_ring_f += (self.first_alive - self.cam_ring_f) * min(1.0, dt * 22.0)
+            # Clamp max visual lag to 8 rings (~24px) so there is never an awkward wide empty moat!
+            if self.first_alive - self.cam_ring_f > 8.0:
+                self.cam_ring_f = self.first_alive - 8.0
+            d_cam_r = (self.cam_ring_f - cam_prev) * self.pitch
+            if d_cam_r > 0.0 and dist > 1e-4:
+                new_dist = max(self.ball_r, dist - d_cam_r)
+                scale_d = new_dist / dist
+                self.bx *= scale_d
+                self.by *= scale_d
+                dist = new_dist
 
-                # Fade corona & rim COMPLETELY back to dim calm midnight slate-blue!
-                self.corona_lvl *= math.exp(-dt / 0.24)
-                self.rim_lvl *= math.exp(-dt / 0.18)
-
-            # Check if we just hit 0!
-            if self.broken >= self.n_rings and self.finale_t is None:
+            if self.first_alive >= self.n_rings and self.finale_t is None:
                 self.finale_t = self.t
-                self.is_escaped = True
-                self._spawn_finale_shockwave()
+                self._spawn_finale_shockwave(render_fx)
         else:
-            # === FINALE AT 0 (SHOCKWAVE + COMPASS RINGS + FADE OUT) ===
-            self.corona_lvl *= math.exp(-dt / 0.30)
-            self.rim_lvl *= math.exp(-dt / 0.55)
-            # Ball gently drifts out of sight
-            self.ball_pos += self.ball_vel * dt * 0.35
+            # All 0 rings escaped -> ball flies freely off-screen in pure black space
+            pass
 
-        # Update trail
-        self.ball_trail.append((float(self.ball_pos[0]), float(self.ball_pos[1])))
-        if len(self.ball_trail) > self.trail_len:
-            self.ball_trail.pop(0)
+        # 3. Visual glow reacts PURELY to real shatters!
+        breaking_now = (self.t - self.last_shatter_t) < 0.14
+        if breaking_now and self.first_alive < self.n_rings:
+            prog = self.first_alive / max(1, self.n_rings)
+            target_c = min(1.30, 0.72 + 0.48 * prog)
+            self.corona_lvl += (target_c - self.corona_lvl) * min(1.0, dt * 10.0)
+            self.rim_lvl += (1.0 - self.rim_lvl) * min(1.0, dt * 14.0)
+        else:
+            self.corona_lvl *= math.exp(-dt / 0.22)
+            self.rim_lvl *= math.exp(-dt / 0.16)
 
-        # Update particles
-        if len(self.part_p) > 0:
-            self.part_p += self.part_v * dt
-            self.part_v *= math.exp(-dt * 1.45)
-            self.part_life -= dt
-            alive = self.part_life > 0
-            self.part_p = self.part_p[alive]
-            self.part_v = self.part_v[alive]
-            self.part_life = self.part_life[alive]
-            self.part_max_life = self.part_max_life[alive]
-            self.part_col = self.part_col[alive]
-            self.part_size = self.part_size[alive]
+        if render_fx:
+            self.ball_trail.append((float(self.cx + self.bx), float(self.cy + self.by)))
+            if len(self.ball_trail) > self.trail_len:
+                self.ball_trail.pop(0)
+
+            if len(self.part_p) > 0:
+                self.part_p += self.part_v * dt
+                self.part_v *= math.exp(-dt * 1.45)
+                self.part_life -= dt
+                alive = self.part_life > 0
+                self.part_p = self.part_p[alive]
+                self.part_v = self.part_v[alive]
+                self.part_life = self.part_life[alive]
+                self.part_max_life = self.part_max_life[alive]
+                self.part_col = self.part_col[alive]
+                self.part_size = self.part_size[alive]
 
     def render_frame(self):
         H, W = self.H, self.W
-        remaining = self.n_rings - self.broken
+        remaining = self.n_rings - self.first_alive
         a_bins = self.a_bins
 
-        # 1. Build crisp ZERO-MOIRÉ Polar Ring Buffer
+        # 1. Build crisp ZERO-MOIRÉ Polar Ring Buffer from the TRUE surviving rings [first_alive .. n_rings-1]
         polar = self.polar_buf
         polar.fill(0.0)
 
+        inner_r = self._ring_radius(self.first_alive) if remaining > 0 else self.core_r
+
         if remaining > 0:
-            r0_int = max(0, int(self.core_r))
+            r0_int = max(0, int(math.floor(inner_r - 2.0)))
             r_vals = np.arange(r0_int, self.r_max, dtype=np.float32)
 
-            # Exact continuous conveyor shift (integer pitch = zero aliasing bands!)
             rel_idx = (r_vals - self.core_r) / self.pitch
-            ring_f = self.broken_f + rel_idx
+            ring_f = self.cam_ring_f + rel_idx
             ring_i = np.floor(ring_f + 0.5).astype(np.int32)
             dist_to_center = np.abs(ring_f - ring_i) * self.pitch
 
-            # Smooth velvety cosine-like anti-aliased thin lines
             half_t = self.thick * 0.5
             aa = max(0.85, 0.95 * self.s)
             ring_alpha = np.clip(1.0 - (dist_to_center - half_t) / aa, 0.0, 1.0)
-            valid = (ring_i >= self.broken) & (ring_i < self.n_rings) & (r_vals >= self.core_r)
+            valid = (ring_i >= self.first_alive) & (ring_i < self.n_rings) & (r_vals >= self.core_r - 1.0)
             ring_alpha *= valid.astype(np.float32)
 
             valid_rows = np.nonzero(ring_alpha > 0.01)[0]
@@ -791,32 +792,26 @@ class RingEscapeSim:
                 rv_r = r_vals[valid_rows]
 
                 g_center = (self.rot + self.gap_offset[rv_idx]).astype(np.float32)
-                g_half = self.gap_half[rv_idx].astype(np.float32)
-
-                # When TRAPPED inside, seal the innermost ~18 rings subtly or keep canyon slightly outside R_core
-                # so it feels physically closed until breakout!
-                if not self.is_escaped:
-                    inner_seal = np.clip((rv_idx - self.broken) / 14.0, 0.0, 1.0)
-                    g_half = g_half * (0.12 + 0.88 * inner_seal)
-
+                # Visual canyon looks dramatically wide & dramatic on outer rings while the innermost ring's
+                # exact physical gap_half governs real collision!
+                outer_widen = np.clip((rv_idx - self.first_alive) / 35.0, 0.0, 1.0) * math.radians(34.0)
+                g_half = (self.gap_half[rv_idx] + outer_widen).astype(np.float32)
                 d_ang = (self.ang_grid[None, :] - g_center[:, None] + math.pi) % (2.0 * math.pi) - math.pi
                 ang_edge = np.clip((np.abs(d_ang) - g_half[:, None]) / 0.012, 0.0, 1.0)
 
-                r_norm = np.clip((rv_r - self.core_r) / max(1.0, self.r_max - self.core_r), 0.0, 1.0)
+                r_norm = np.clip((rv_r - inner_r) / max(1.0, self.r_max - inner_r), 0.0, 1.0)
                 if self.theme["rainbow"] or self.design == "rainbow_rings":
                     row_col = hsv_to_bgr_array(self.ring_hue[rv_idx] + self.t * 24.0, 0.80, 0.90)
                 else:
-                    # Silky velvety gradient from mid slate-blue inward to deep midnight outward (NO sine shimmer!)
                     row_col = (
                         self.ring_base_bgr[None, :] * (1.0 - r_norm[:, None] * 0.52)
                         + self.ring_outer_bgr[None, :] * (r_norm[:, None] * 0.52)
                     )
 
-                # Solar Eclipse Corona Blast ONLY during escape streaks (dim & calm when trapped!)
                 c_lvl = float(self.corona_lvl) * float(self.c["fx"]["corona_gain"])
                 if c_lvl > 0.01:
                     spread = (110.0 + 310.0 * min(1.2, c_lvl)) * self.s
-                    falloff = np.exp(-(rv_r - self.core_r) / max(1.0, spread))
+                    falloff = np.exp(-(np.maximum(0.0, rv_r - inner_r)) / max(1.0, spread))
                     glow_amt = np.clip(falloff * c_lvl * 1.15, 0.0, 1.20)
                     blend_w = np.clip(glow_amt * 0.86, 0.0, 0.96)[:, None]
                     lit_col = row_col * (1.0 - blend_w) + self.ring_flash_bgr[None, :] * blend_w
@@ -827,7 +822,6 @@ class RingEscapeSim:
                 mask = (rv_alpha[:, None] * ang_edge)[..., None]
                 polar[r0_int + valid_rows, 1 : a_bins + 1, :] = lit_col[:, None, :] * mask
 
-            # Seamless wrap padding
             polar[:, 0, :] = polar[:, a_bins, :]
             polar[:, a_bins + 1, :] = polar[:, 1, :]
 
@@ -841,7 +835,7 @@ class RingEscapeSim:
         )
         frame = cv2.add(frame, self.bg_layer)
 
-        # 3. Clean pure dark central void + blazing white eclipse rim ONLY while breaking out
+        # 3. Clean central dark disk + blazing white rim ONLY during real breakouts
         core_col = tuple(int(v) for v in self.core_bgr)
         cv2.circle(frame, (int(self.cx), int(self.cy)), int(self.core_r - 1.0 * self.s), core_col, -1, cv2.LINE_AA)
 
@@ -852,27 +846,25 @@ class RingEscapeSim:
                 (int(self.cx), int(self.cy)),
                 int(self.core_r),
                 rim_col,
-                max(2, int(round((2.5 + 3.2 * self.rim_lvl) * self.s))),
+                max(2, int(round((2.4 + 3.0 * self.rim_lvl) * self.s))),
                 cv2.LINE_AA,
             )
 
-        # 4. Soft radial additive bloom during escape streaks (turns inner eclipse into luminous corona!)
+        # 4. Soft radial additive bloom during breakouts
         if self.corona_lvl > 0.06:
             small = cv2.resize(frame, (W // 4, H // 4), interpolation=cv2.INTER_AREA)
             bright = np.clip(small.astype(np.float32) - 105.0, 0.0, 255.0)
             blur = cv2.GaussianBlur(bright, (0, 0), sigmaX=7.5 * self.s)
             bloom_full = cv2.resize(blur, (W, H), interpolation=cv2.INTER_LINEAR)
-            bloom_gain = float(np.clip(0.25 + 0.55 * min(1.2, self.corona_lvl), 0.22, 0.85))
+            bloom_gain = float(np.clip(0.24 + 0.54 * min(1.2, self.corona_lvl), 0.20, 0.82))
             frame = np.clip(frame.astype(np.float32) + bloom_full * bloom_gain, 0, 255).astype(np.uint8)
 
-        # 5. Finale Shockwave Flash + Geometric Concentric Tech/Compass Rings at 0 (orig_56_61s.jpg!)
+        # 5. Shockwave flash + rotating compass rings at 0
         if self.finale_t is not None:
             dt_fin = self.t - self.finale_t
-            # Crisp brief silver flash on frame 0..0.35s
             if dt_fin < 0.35:
                 flash_a = (1.0 - dt_fin / 0.35) ** 2.2 * 0.42
                 frame = np.clip(frame.astype(np.float32) + 255.0 * flash_a, 0, 255).astype(np.uint8)
-            # Expanding crisp concentric geometric rings + ticked compass circle!
             fin_alpha = float(np.clip(1.0 - max(0.0, dt_fin - 0.8) / 1.5, 0.0, 1.0))
             if fin_alpha > 0.02:
                 c_main = tuple(int(v * fin_alpha) for v in (235, 235, 240))
@@ -884,7 +876,6 @@ class RingEscapeSim:
                 cv2.circle(frame, (int(self.cx), int(self.cy)), r1, c_dim, max(1, int(1.5 * self.s)), cv2.LINE_AA)
                 cv2.circle(frame, (int(self.cx), int(self.cy)), r2, c_main, max(1, int(2.0 * self.s)), cv2.LINE_AA)
                 cv2.circle(frame, (int(self.cx), int(self.cy)), r3, c_dim, max(1, int(1.2 * self.s)), cv2.LINE_AA)
-                # Fine compass tick marks rotating gently around r2
                 n_ticks = 96
                 for k in range(n_ticks):
                     a = (2.0 * math.pi * k / n_ticks) + dt_fin * 0.35
@@ -895,7 +886,7 @@ class RingEscapeSim:
                     y1 = int(self.cy + math.sin(a) * (r2 + t_len * 0.5))
                     cv2.line(frame, (x0, y0), (x1, y1), c_main, 1, cv2.LINE_AA)
 
-        # 6. Pure additive glittering 360° stardust particles
+        # 6. Pure additive 360° stardust particles
         if len(self.part_p) > 0:
             ratios = np.clip(self.part_life / np.maximum(1e-4, self.part_max_life), 0.0, 1.0)
             pts = self.part_p.astype(np.int32)
@@ -907,7 +898,7 @@ class RingEscapeSim:
                     cv2.circle(p_layer, (int(px), int(py)), pr, (int(col[0]), int(col[1]), int(col[2])), -1, cv2.LINE_AA)
             frame = cv2.add(frame, p_layer)
 
-        # 7. Crisp glowing gem ball + subtle short comet trail (visible inside core AND outside in dark canyon!)
+        # 7. Crisp glowing ball + comet trail
         if self.finale_t is None or (self.t - self.finale_t) < 0.25:
             b_col = self.ball_palette[self.ball_col_idx % len(self.ball_palette)]
             n_tr = len(self.ball_trail)
@@ -917,7 +908,7 @@ class RingEscapeSim:
                 tc = tuple(int(v) for v in np.clip(b_col * (frac ** 1.8) * 0.85, 0, 255))
                 cv2.circle(frame, (int(tx), int(ty)), tr, tc, -1, cv2.LINE_AA)
 
-            bx, by = int(round(self.ball_pos[0])), int(round(self.ball_pos[1]))
+            bx, by = int(round(self.cx + self.bx)), int(round(self.cy + self.by))
             for mult, alpha_h in ((3.0, 0.24), (1.8, 0.48)):
                 hr = max(2, int(round(self.ball_r * mult)))
                 x0, y0 = max(0, bx - hr), max(0, by - hr)
@@ -933,7 +924,7 @@ class RingEscapeSim:
             cv2.circle(frame, (bx, by), max(2, int(round(self.ball_r))), tuple(int(v) for v in b_col), -1, cv2.LINE_AA)
             cv2.circle(frame, (bx, by), max(1, int(round(self.ball_r * 0.52))), (255, 255, 255), -1, cv2.LINE_AA)
 
-        # 8. Center bold crisp countdown counter (fades softly during finale like original!)
+        # 8. Clean bold sans-serif counter (no slashed 0)
         if self.c["hud"]["counter"]:
             hud_alpha = 1.0
             if self.finale_t is not None:
@@ -942,7 +933,7 @@ class RingEscapeSim:
                 txt = str(remaining)
                 font = cv2.FONT_HERSHEY_SIMPLEX
                 f_scale = float(self.c["hud"]["scale"]) * self.s
-                thick = max(3, int(round(6.5 * self.s)))
+                thick = max(3, int(round(6.2 * self.s)))
                 (tw, th), _ = cv2.getTextSize(txt, font, f_scale, thick)
                 tx = int(round(self.cx - tw * 0.5))
                 ty = int(round(self.cy + th * 0.5))
@@ -952,42 +943,46 @@ class RingEscapeSim:
         return frame
 
 
-def render_dynamic_audio(stereo_clear, escape_windows, finale_t, duration, cfg, out_wav, sr=48000):
+def render_true_dynamic_audio(stereo_clear_norm, shatter_times, finale_t, duration, cfg, out_wav, sr=48000):
     """
-    Authentic binary muffled <-> crystal-clear audio filter driven by the EXACT escape windows:
-      - Ball trapped inside core -> deep 360 Hz low-pass muffled underwater sound!
-      - Ball escaped outside in canyon -> instant crisp snap (22ms) to 100% clear full-spectrum music!
-      - Climax at 0 -> stays crystal clear + delicate shimmering crystal chime!
+    Audio driven 100% by REAL ring shatters — NO post-compression!
+      - Trapped (no rings breaking): -9 dB QUIETER + 360 Hz deep low-pass (又闷又小声)
+      - Breaking rings: instant +9 dB LOUDER + 20 kHz full crystal clarity (瞬间又大声又通透)
+      - Hits 0: clean gentle fade into silence just like the original!
     """
     A = cfg["audio"]
     n = int(round(duration * sr))
-    if len(stereo_clear) < n:
-        stereo_clear = np.vstack([stereo_clear, np.zeros((n - len(stereo_clear), 2), dtype=np.float32)])
+    if len(stereo_clear_norm) < n:
+        stereo_clear_norm = np.vstack([stereo_clear_norm, np.zeros((n - len(stereo_clear_norm), 2), dtype=np.float32)])
     else:
-        stereo_clear = stereo_clear[:n]
+        stereo_clear_norm = stereo_clear_norm[:n]
 
     muffle_hz = float(np.clip(A.get("muffle_hz", 360.0), 150.0, 1600.0))
+    muffle_db = float(A.get("muffle_db", -9.0))
+    muffle_gain = 10.0 ** (muffle_db / 20.0)
+
     sos_lp = butter(4, muffle_hz, btype="lowpass", fs=sr, output="sos")
-    stereo_muffled = np.stack([
-        sosfiltfilt(sos_lp, stereo_clear[:, 0].astype(np.float64)),
-        sosfiltfilt(sos_lp, stereo_clear[:, 1].astype(np.float64)),
-    ], axis=1) * float(A.get("muffle_gain", 0.62))
+    # First measure low-pass energy drop so muffle_db controls the EXACT true perceptual loudness difference!
+    lp_l = sosfiltfilt(sos_lp, stereo_clear_norm[:, 0].astype(np.float64))
+    lp_r = sosfiltfilt(sos_lp, stereo_clear_norm[:, 1].astype(np.float64))
+    rms_clear = math.sqrt(float(np.mean(stereo_clear_norm.astype(np.float64) ** 2)) + 1e-12)
+    rms_lp = math.sqrt(float(np.mean(0.5 * (lp_l ** 2 + lp_r ** 2))) + 1e-12)
+    lp_norm = (rms_clear / max(1e-9, rms_lp)) * muffle_gain
+    stereo_muffled = np.stack([lp_l, lp_r], axis=1) * lp_norm
 
-    # Build exact clarity gate from escape windows + finale
+    # Build clarity gate directly from REAL shatter timestamps!
     gate = np.zeros(n, dtype=np.float64)
-    for t0, t1 in escape_windows:
-        i0 = max(0, int(t0 * sr))
-        i1 = min(n, int(t1 * sr))
+    hold_s = int(0.22 * sr)
+    for ts in shatter_times:
+        i0 = max(0, int(ts * sr))
+        i1 = min(n, i0 + hold_s)
         gate[i0:i1] = 1.0
-    if finale_t is not None:
-        gate[max(0, int(finale_t * sr)):] = 1.0
 
-    # Smooth 1000 Hz envelope follower (fast 22ms attack, crisp 140ms release back to muffled)
     step = sr // 1000
     g_ds = gate[: (n // step) * step].reshape(-1, step).max(axis=1)
     env_ds = np.zeros_like(g_ds)
-    atk_ds = math.exp(-1.0 / max(1.0, float(A.get("attack_ms", 22.0))))
-    rel_ds = math.exp(-1.0 / max(1.0, float(A.get("release_ms", 140.0))))
+    atk_ds = math.exp(-1.0 / max(1.0, float(A.get("attack_ms", 20.0))))
+    rel_ds = math.exp(-1.0 / max(1.0, float(A.get("release_ms", 130.0))))
     cur = 0.0
     for idx, val in enumerate(g_ds):
         c = atk_ds if val > cur else rel_ds
@@ -995,31 +990,21 @@ def render_dynamic_audio(stereo_clear, escape_windows, finale_t, duration, cfg, 
         env_ds[idx] = cur
     clarity = np.interp(np.arange(n, dtype=np.float64), np.arange(len(env_ds), dtype=np.float64) * step, env_ds)
 
-    mix = stereo_muffled * (1.0 - clarity[:, None]) + stereo_clear.astype(np.float64) * clarity[:, None]
+    mix = stereo_muffled * (1.0 - clarity[:, None]) + stereo_clear_norm.astype(np.float64) * clarity[:, None]
 
-    # Delicate shimmering crystalline chord at the exact moment remaining hits 0!
-    sfx_gain = float(A.get("sfx_gain", 0.14))
-    if sfx_gain > 0.0 and finale_t is not None:
-        i0 = int(finale_t * sr)
-        if i0 < n:
-            ln = min(int(1.8 * sr), n - i0)
-            lt = np.arange(ln, dtype=np.float64) / sr
-            chime = np.zeros(ln, dtype=np.float64)
-            for freq in (880.0, 1318.51, 1760.0, 2637.02):
-                chime += np.sin(2 * math.pi * freq * lt) * np.exp(-lt * 2.8)
-            chime *= np.minimum(lt / 0.008, 1.0) * 0.22 * sfx_gain
-            mix[i0:i0 + ln, 0] += chime
-            mix[i0:i0 + ln, 1] += chime
+    # Clean fade-out right after hitting 0 (matching original video ending!)
+    if finale_t is not None:
+        i_fin = min(n, int((finale_t + 0.15) * sr))
+        fade_len = min(int(0.55 * sr), n - i_fin)
+        if fade_len > 0:
+            mix[i_fin:i_fin + fade_len] *= np.linspace(1.0, 0.0, fade_len)[:, None]
+            mix[i_fin + fade_len:] = 0.0
+    else:
+        fade_n = min(int(0.40 * sr), n)
+        mix[-fade_n:] *= np.linspace(1.0, 0.0, fade_n)[:, None]
 
-    fade_n = min(int(0.45 * sr), n)
-    mix[-fade_n:] *= np.linspace(1.0, 0.0, fade_n)[:, None]
-
-    mix = np.tanh(mix * 1.06)
-    peak = float(np.max(np.abs(mix)))
-    if peak > 1e-6:
-        mix = mix / peak * 0.92
-
-    pcm = (np.clip(mix, -1.0, 1.0) * 32767.0).astype(np.int16)
+    mix = np.clip(mix, -0.98, 0.98)
+    pcm = (mix * 32767.0).astype(np.int16)
     with wave.open(out_wav, "wb") as wf:
         wf.setnchannels(2)
         wf.setsampwidth(2)
@@ -1055,29 +1040,49 @@ def main():
     fps = 30 if args.preview else int(cfg["fps"])
     dur = float(cfg["duration"])
     sr = 48000
-    n_rings = int(cfg["rings"]["count"])
-    shatter_rate = float(cfg["rings"].get("shatter_per_sec", 60.0))
 
     t0 = time.time()
     audio_file = cfg["audio"].get("file")
     if cfg["audio"]["on"]:
         if audio_file:
             print(f"加载外部音乐：{audio_file}", flush=True)
-            stereo_clear = load_external_audio(audio_file, dur, float(cfg["audio"].get("start_offset", 0.0)), sr=sr)
+            raw_stereo = load_external_audio(audio_file, dur, float(cfg["audio"].get("start_offset", 0.0)), sr=sr)
         else:
             print(f"合成内置 2am 氛围配乐（{cfg['audio'].get('bpm', 108)} BPM）...", flush=True)
-            stereo_clear = generate_lofi_2am_track(dur, bpm=float(cfg["audio"].get("bpm", 108.0)), seed=cfg["seed"], sr=sr)
-        escape_windows, exact_rate, end_clear_t = detect_escape_windows(
-            stereo_clear, sr=sr, duration=dur, n_rings=n_rings, shatter_rate=shatter_rate
-        )
-        print(f"规划 {len(escape_windows)} 段「困住闷音 → 破圈清晰」区间（速率 {exact_rate:.1f} 环/秒）：{[(round(a,1), round(b,1)) for a,b in escape_windows]}", flush=True)
+            raw_stereo = generate_lofi_2am_track(dur, bpm=float(cfg["audio"].get("bpm", 108.0)), seed=cfg["seed"], sr=sr)
+        stereo_clear_norm = normalize_clear_audio(raw_stereo, target_lufs=float(cfg["audio"].get("lufs", -13.0)), sr=sr)
+        plan, end_clear_t = detect_musical_escape_plan(stereo_clear_norm, sr=sr, duration=dur)
+        print(f"检测到 {len(plan)} 段音乐卡点爆发区间：{[(round(a,1), round(b,1)) for a,b in plan]}", flush=True)
     else:
-        stereo_clear = None
-        escape_windows = [(2.0, max(5.0, dur - 2.2))]
-        exact_rate = n_rings / (escape_windows[0][1] - escape_windows[0][0])
-        end_clear_t = escape_windows[0][1]
+        stereo_clear_norm = None
+        plan, end_clear_t = [(2.0, max(6.0, dur - 2.2))], max(6.0, dur - 2.2)
 
-    sim = RingEscapeSim(cfg, escape_windows, exact_rate, end_clear_t, scale=scale)
+    # === PASS 1: Run fast headless 100% real physics to carve beat-synced ring gaps ===
+    nf = int(round(dur * fps))
+    sub = 4
+    dt = 1.0 / (fps * sub)
+    n_rings = int(cfg["rings"]["count"])
+    total_open = sum(b - a for a, b in plan)
+    target_rate = n_rings / max(1.0, total_open)
+    # Cumulative ring quota per open beat window so final climax hits 0 right at end_clear_t!
+    window_quotas = []
+    acc = 0.0
+    for idx, (a, b) in enumerate(plan):
+        acc += (b - a) / max(1e-6, total_open)
+        q = n_rings if idx == len(plan) - 1 else int(round(n_rings * acc))
+        window_quotas.append(q)
+
+    carve_sim = TruePhysicsRingSim(cfg, scale=scale)
+    for _ in range(nf * sub):
+        carve_sim.step(dt, carve_plan=plan, window_quotas=window_quotas, target_rate=target_rate, end_clear_t=end_clear_t, render_fx=False)
+    carved_offsets = carve_sim.gap_offset
+    carved_halves = carve_sim.gap_half
+    print(f"第一遍真实物理卡点雕刻完成：实际破环 {carve_sim.first_alive}/{carve_sim.n_rings}（目标速率 {target_rate:.1f} 环/秒，耗时 {time.time() - t0:.1f}s）", flush=True)
+
+    # === PASS 2: Freeze all ring gaps & replay 100% BIT-FOR-BIT identical rigid-body physics ===
+    sim = TruePhysicsRingSim(cfg, gap_offset=carved_offsets, gap_half=carved_halves, scale=scale)
+    sim.init_renderer()
+
     out = os.path.abspath(args.out)
     os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
     base = os.path.splitext(out)[0]
@@ -1093,29 +1098,25 @@ def main():
     ]
     ff = subprocess.Popen(cmd, stdin=subprocess.PIPE)
 
-    nf = int(round(dur * fps))
-    sub = 3
-    dt = 1.0 / (fps * sub)
     best_cover = None
     best_score = -1.0
-
     for f_idx in range(nf):
         for _ in range(sub):
-            sim.step(dt)
+            sim.step(dt, carve_plan=None, target_rate=target_rate, end_clear_t=end_clear_t, render_fx=True)
         frame = sim.render_frame()
         ff.stdin.write(frame.tobytes())
 
-        rem = sim.n_rings - sim.broken
-        if sim.is_escaped and sim.n_rings * 0.25 <= rem <= sim.n_rings * 0.85:
+        rem = sim.n_rings - sim.first_alive
+        if (sim.t - sim.last_shatter_t) < 0.12 and sim.n_rings * 0.20 <= rem <= sim.n_rings * 0.85:
             score = sim.corona_lvl + (0.3 if len(sim.part_p) > 200 else 0.0)
             if score > best_score:
                 best_score = score
                 best_cover = frame.copy()
 
         if f_idx == 0 or (f_idx + 1) % (fps * 5) == 0 or f_idx == nf - 1:
-            state = "破圈清晰" if sim.is_escaped else "困在圆心"
+            st = "破圈大声" if (sim.t - sim.last_shatter_t) < 0.16 else "困住闷小"
             print(
-                f"  {sim.t:5.1f}s  [{state}]  剩余环数 {rem:4d}/{sim.n_rings}  光晕 {sim.corona_lvl:.2f}  已用 {time.time() - t0:5.1f}s",
+                f"  {sim.t:5.1f}s  [{st}]  剩余环数 {rem:4d}/{sim.n_rings}  球距 {math.hypot(sim.bx, sim.by)/scale:5.1f}px  已用 {time.time() - t0:5.1f}s",
                 flush=True,
             )
 
@@ -1128,21 +1129,12 @@ def main():
             with open(base + "_cover.jpg", "wb") as cf:
                 cf.write(buf.tobytes())
 
-    if cfg["audio"]["on"] and stereo_clear is not None:
-        render_dynamic_audio(stereo_clear, escape_windows, sim.finale_t, dur, cfg, tmpa, sr=sr)
-        L = float(cfg["audio"].get("lufs", -14.0))
-        r = subprocess.run(
-            ["ffmpeg", "-hide_banner", "-i", tmpa, "-af", f"loudnorm=I={L}:TP=-1.5:LRA=20:print_format=json", "-f", "null", "-"],
-            capture_output=True, text=True, encoding="utf-8", errors="ignore",
-        )
-        js = json.loads(r.stderr[r.stderr.rfind("{"): r.stderr.rfind("}") + 1])
-        af = (
-            f"loudnorm=I={L}:TP=-1.5:LRA=20:measured_I={js['input_i']}:measured_TP={js['input_tp']}:"
-            f"measured_LRA={js['input_lra']}:measured_thresh={js['input_thresh']}:offset={js['target_offset']}:linear=true"
-        )
+    # === AUDIO MUX (Direct AAC copy of pre-normalized dynamic WAV — preserves full 9 dB quiet <-> loud jump!) ===
+    if cfg["audio"]["on"] and stereo_clear_norm is not None:
+        render_true_dynamic_audio(stereo_clear_norm, sim.shatter_times, sim.finale_t, dur, cfg, tmpa, sr=sr)
         subprocess.run(
             ["ffmpeg", "-v", "error", "-y", "-i", tmpv, "-i", tmpa,
-             "-c:v", "copy", "-af", af, "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-shortest", out],
+             "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-shortest", out],
             check=True,
         )
         os.remove(tmpv)
@@ -1150,7 +1142,7 @@ def main():
     else:
         os.replace(tmpv, out)
 
-    print(f"完成：{out}（{dur:.1f} 秒，{sim.W}x{sim.H} @{fps}fps，剩余 {sim.n_rings - sim.broken} 环，用时 {time.time() - t0:.1f} 秒）")
+    print(f"完成：{out}（{dur:.1f} 秒，{sim.W}x{sim.H} @{fps}fps，剩余 {sim.n_rings - sim.first_alive} 环，用时 {time.time() - t0:.1f} 秒）")
 
 
 if __name__ == "__main__":
