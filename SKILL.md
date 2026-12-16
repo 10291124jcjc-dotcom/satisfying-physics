@@ -8,7 +8,7 @@ description: 解压物理模拟视频（含两种爆款玩法，全纯代码本�
 本 Skill 收录两套 IG / TikTok 上单条几百万到几千万播放的纯代码物理解压玩法，全部在本机用 `numpy + scipy + opencv-python + ffmpeg` 算出来，不联网、不用视频模型：
 
 - **玩法一：齿轮变球（`scripts/physim.py`）** — 无重力圆圈里齿轮挂双弯臂一顺一逆旋转，球碰齿轮分裂成新颜色，装满后撑破铺满全屏再飞散，碰撞声从稀到密。
-- **玩法二：破环逃逸（`scripts/ring_escape.py`）** — 纯黑圆心倒数剩余环数（如 `2000 → 0`），外圈套着数千层带缺口同心旋转细环。发光彩球冲破缺口连环碎环、炸出星尘粒子和日食强光晕；**核心音频外挂**：球被困时音乐低通发闷，每次踩点破圈瞬间音乐猛地放开变通透清晰。
+- **玩法二：破环逃逸（`scripts/ring_escape.py`）** — 纯黑圆心倒数剩余环数，外圈套着旋转带缺口同心细环。小球困在圆心时数字冻结、音乐深度低通发闷；钻出缺口飞入外侧黑色峡谷冲刺时，细环以每秒 60 环向内崩塌、发光白圈外炸出 360° 星尘环并泛起日食强光晕，音乐同步放开变通透清晰，归零瞬间炸开同心星尘冲击波与刻度环。
 
 ## 0. 先说清楚
 
@@ -51,7 +51,7 @@ description: 解压物理模拟视频（含两种爆款玩法，全纯代码本�
 ## 玩法二：破环逃逸（Ring Escape）
 
 脚本：`scripts/ring_escape.py`；内置三套预设：
-- `presets/ring-escape-eclipse.json`（2000 环 · 日食银蓝强光晕，对标 2,866 万播放经典版）
+- `presets/ring-escape-eclipse.json`（1200 环 · 38 秒日食银蓝版，60 秒可设 `--rings 2000 --seconds 60`）
 - `presets/ring-escape-fire.json`（1500 环 · 烈焰金橙强光晕）
 - `presets/ring-escape-rainbow.json`（1000 环 · 彩虹渐变环）
 
@@ -61,11 +61,11 @@ description: 解压物理模拟视频（含两种爆款玩法，全纯代码本�
 | --- | --- | --- |
 | 配色皮肤 | `eclipse`（共 6 套：`eclipse` / `fire` / `rainbow` / `neon` / `aurora` / `cosmos`） | `theme` 或 `--theme fire` |
 | 视觉设计 | `classic_glow`（可选 `classic_glow` / `wide_bold` / `rainbow_rings`） | `design` |
-| 起始环数 | `2000`（可改 `500` / `1000` / `1500` / `2000` / `2500`） | `rings.count` 或 `--rings 1500` |
-| 视频时长与帧率 | `35` 秒、`60fps`（1080×1920） | `duration` / `fps` 或 `--seconds 60` |
+| 起始环数 | `1200`（按 60 环/秒 真实速率；60 秒建议 `2000`） | `rings.count` 或 `--rings 2000` |
+| 视频时长与帧率 | `38` 秒、`60fps`（1080×1920） | `duration` / `fps` 或 `--seconds 60` |
 | 配乐来源 | 内置 108 BPM 深夜氛围合成配乐（零版权风险） | `audio.file` 或 `--audio 歌曲.mp3`（支持任意 mp3/wav/m4a） |
-| 踩点破圈 | 开（自动检测歌曲鼓点与能量峰，对齐破环潮） | `audio.beat_sync` |
-| 闷音 → 变清晰 | 困住时低通 `400 Hz`，破圈瞬间 `18ms` 放开全频 | `audio.muffle_hz`、`audio.attack_ms`、`audio.release_ms` |
+| 踩点破圈 | 开（自动对齐歌曲鼓点，规划多段「2–4 秒困住闷音 → 2–7 秒破圈清晰」区间） | `audio.beat_sync` |
+| 闷音 → 变清晰 | 困住时低通 `360 Hz`，冲出峡谷 `22ms` 放开全频 | `audio.muffle_hz`、`audio.attack_ms`、`audio.release_ms` |
 | 破环微响 | 轻微五声音阶晶莹微响，-14 LUFS 响度归一化 | `audio.sfx_gain`、`audio.lufs` |
 
 ### 2. 运行步骤

@@ -14,7 +14,7 @@ https://github.com/user-attachments/assets/08556da7-03e0-4452-b9a4-7d23c0d080c3
 
 <a href="https://raw.githubusercontent.com/10291124jcjc-dotcom/satisfying-physics/main/assets/ring_escape_demo.mp4"><img src="assets/ring_escape_preview.gif" width="360" alt="Ring Escape 破环逃逸演示（点击查看 35 秒有声原片）"></a>
 
-35 秒纯代码实测样片（[`assets/ring_escape_demo.mp4`](assets/ring_escape_demo.mp4)，点击上方动图或链接看有声完整版）：纯黑圆心实时倒数 2000 层旋转细环，发光彩球冲破缺口连环碎环并炸出日食强光晕与星尘粒子；**支持拖入任意歌曲或使用内置深夜合成配乐，小球被困时音乐发闷，每次踩点破圈瞬间声音猛地放开变通透清晰。**
+38 秒纯代码实测样片（[`assets/ring_escape_demo.mp4`](assets/ring_escape_demo.mp4)，点击上方动图或链接看有声完整版）：小球困在纯黑圆心时数字冻结、音乐发闷；冲出缺口飞入外侧黑色峡谷后，旋转细环以每秒 60 环向内崩塌、炸出 360° 闪烁星尘和日食强光晕，音乐同步放开变通透清晰，归零瞬间炸开星尘冲击波与精密刻度环。**支持拖入任意歌曲或使用内置深夜合成配乐。**
 
 ---
 
