@@ -12,9 +12,9 @@ https://github.com/user-attachments/assets/08556da7-03e0-4452-b9a4-7d23c0d080c3
 
 ### 玩法二：破环逃逸（Ring Escape）
 
-[![Ring Escape 封面预览](assets/ring_escape_demo_cover.jpg)](assets/ring_escape_demo.mp4)
+<a href="https://raw.githubusercontent.com/10291124jcjc-dotcom/satisfying-physics/main/assets/ring_escape_demo.mp4"><img src="assets/ring_escape_preview.gif" width="360" alt="Ring Escape 破环逃逸演示（点击查看 35 秒有声原片）"></a>
 
-35 秒 1080×1920 @ 60fps 实测样片（[`assets/ring_escape_demo.mp4`](assets/ring_escape_demo.mp4)）：纯黑圆心实时倒数 2000 层旋转细环，发光彩球冲破缺口连环碎环并炸出日食强光晕与星尘粒子；**支持拖入任意歌曲或使用内置深夜合成配乐，小球被困时音乐发闷，每次踩点破圈瞬间声音猛地放开变通透清晰。**
+35 秒纯代码实测样片（[`assets/ring_escape_demo.mp4`](assets/ring_escape_demo.mp4)，点击上方动图或链接看有声完整版）：纯黑圆心实时倒数 2000 层旋转细环，发光彩球冲破缺口连环碎环并炸出日食强光晕与星尘粒子；**支持拖入任意歌曲或使用内置深夜合成配乐，小球被困时音乐发闷，每次踩点破圈瞬间声音猛地放开变通透清晰。**
 
 ---
 
