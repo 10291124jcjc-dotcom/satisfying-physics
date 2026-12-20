@@ -1,0 +1,44 @@
+{
+  "width": 1080,
+  "height": 1920,
+  "fps": 60,
+  "substeps": 8,
+  "seed": 9091,
+  "palette": "neon",
+  "dark_chrome": true,
+  "gravity": 680.0,
+  "gears": {
+    "ring_teeth": 56,
+    "ring_pitch_radius": 434.0,
+    "orbit_omega": 0.96,
+    "initial_angle_deg": -78.0,
+    "planets": [
+      { "teeth": 24, "phase_deg": 180.0 },
+      { "teeth": 12, "phase_deg": 0.0 }
+    ]
+  },
+  "balls": {
+    "initial_count": 1,
+    "radius": 11.6,
+    "restitution": 0.24,
+    "damping": 0.996,
+    "fill_ratio": 0.99
+  },
+  "multiply": {
+    "cooldown": 0.54,
+    "max_spawns_per_sec": 240.0
+  },
+  "climax": {
+    "max_fill_time": 26.5,
+    "crack_duration": 2.8,
+    "cracks": 6,
+    "shatter_tail": 1.35
+  },
+  "audio": {
+    "on": true,
+    "hum_gain": 0.045,
+    "pop_gain": 0.52,
+    "crack_gain": 0.85,
+    "shatter_gain": 1.08
+  }
+}
